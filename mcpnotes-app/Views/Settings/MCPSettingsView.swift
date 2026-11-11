@@ -103,6 +103,15 @@ struct MCPSettingsView: View {
             """
         case .codex:
             return "codex mcp add mcpnotes --env MCPNOTES_DIR=\(shellQuoted(notesPath)) -- \(shellQuoted(serverPath))"
+        case .lmStudio:
+            return """
+            Name: mcpnotes
+            Description: Notes from MCP Notes app: search, read, create and update notes
+            Connection: On this computer
+            Command: \(serverPath)
+            Environment variable name: MCPNOTES_DIR
+            Environment variable value: \(notesPath)
+            """
         case .openCode:
             return """
             {
@@ -129,6 +138,7 @@ enum MCPClient: CaseIterable, Identifiable {
     case chatGPTDesktop
     case codex
     case openCode
+    case lmStudio
 
     var id: Self { self }
 
@@ -139,6 +149,7 @@ enum MCPClient: CaseIterable, Identifiable {
         case .chatGPTDesktop: "ChatGPT Desktop"
         case .codex: "Codex"
         case .openCode: "OpenCode"
+        case .lmStudio: "LM Studio"
         }
     }
 
@@ -154,6 +165,8 @@ enum MCPClient: CaseIterable, Identifiable {
             "Run this command in your terminal to register the server. It writes to ~/.codex/config.toml, which ChatGPT Desktop and the IDE extension share:"
         case .openCode:
             "Add this to opencode.json (project) or ~/.config/opencode/opencode.json (global):"
+        case .lmStudio:
+            "In LM Studio open the Program tab (right sidebar) → Install → Add Custom MCP and fill in these fields. Open \"Show advanced options\" for the environment variable and leave Arguments and Working directory empty (delete the empty argument row). Use a model with tool-calling support:"
         }
     }
 }
