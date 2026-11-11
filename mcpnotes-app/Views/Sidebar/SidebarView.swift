@@ -374,19 +374,6 @@ struct SidebarView: View {
         }
 
         ToolbarItem {
-            SettingsLink {
-                Image(systemName: "gear")
-                    .overlay(alignment: .bottomTrailing) {
-                        if store.indexingState.isIndexing {
-                            IndexingDot()
-                                .offset(x: 4, y: 4)
-                        }
-                    }
-            }
-            .accessibilityLabel("Open settings")
-        }
-
-        ToolbarItem {
             Button {
                 openWindow(id: "wikilink-graph")
             } label: {
