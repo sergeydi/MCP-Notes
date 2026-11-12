@@ -49,6 +49,9 @@ struct SidebarView: View {
                         flatContent
                     }
                 }
+                // New List identity per mode, so switching modes always starts at the top
+                // instead of inheriting the previous mode's scroll offset.
+                .id(mode)
 #if os(macOS)
                 .environment(\.controlActiveState, .active)
 #endif
