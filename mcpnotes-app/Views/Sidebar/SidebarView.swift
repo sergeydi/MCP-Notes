@@ -7,6 +7,11 @@ struct SidebarView: View {
 #endif
     @AppStorage("ragEnabled") private var ragEnabled = false
 
+    /// macOS has a single window-wide toolbar, so the sidebar's toolbar items migrate over the
+    /// detail column when the sidebar is collapsed (iOS/iPadOS drop them with the column's own
+    /// navigation bar). The macOS toolbar uses this to hide them instead, matching iPad.
+    var isSidebarVisible: Bool = true
+
     @State private var mode: SidebarMode = .all
     @State private var searchText: String = ""
     @State private var semanticResults: [(id: UUID, score: Float)] = []
@@ -347,6 +352,13 @@ struct SidebarView: View {
 #else
     @ToolbarContentBuilder
     private var sidebarToolbar: some ToolbarContent {
+        if isSidebarVisible {
+            macSidebarToolbarItems
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var macSidebarToolbarItems: some ToolbarContent {
         if store.isLoading {
             ToolbarItem(placement: .navigation) {
                 ProgressView()
@@ -370,19 +382,21 @@ struct SidebarView: View {
         }
 
         ToolbarItem {
-            Button("New Note", systemImage: "square.and.pencil") {
-                Task { await store.createNote() }
-            }
-            .accessibilityLabel("Create new note")
-        }
-
-        ToolbarItem {
             Button {
                 openWindow(id: "wikilink-graph")
             } label: {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
             }
             .help("Show Wikilink Graph")
+        }
+
+        ToolbarSpacer(.fixed)
+
+        ToolbarItem {
+            Button("New Note", systemImage: "square.and.pencil") {
+                Task { await store.createNote() }
+            }
+            .accessibilityLabel("Create new note")
         }
     }
 #endif

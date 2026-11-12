@@ -3,10 +3,11 @@ import SwiftUI
 struct ContentView: View {
     @Environment(NoteStore.self) private var store
     @State private var showRecoveryAlert = false
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView()
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            SidebarView(isSidebarVisible: columnVisibility != .detailOnly)
 #if os(macOS)
                 .navigationSplitViewColumnWidth(min: 350, ideal: 370)
 #endif
