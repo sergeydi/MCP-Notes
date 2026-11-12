@@ -7,6 +7,14 @@ public struct MarkdownListContinuation {
         let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
         let indent = String(line.prefix(line.count - trimmed.count))
 
+        // Whole line struck through including the marker: `~~- item~~`.
+        // Parse the marker after the opening `~~`; the continuation is not struck through.
+        if trimmed.hasPrefix("~~") {
+            let inner = String(trimmed.dropFirst(2))
+            guard let (len, cont) = info(for: inner) else { return nil }
+            return (indent.count + 2 + len, cont.hasPrefix(indent) ? cont : indent + cont)
+        }
+
         for marker in ["- [ ] ", "- [x] ", "- [X] "] {
             if trimmed.hasPrefix(marker) { return (indent.count + marker.count, indent + "- [ ] ") }
         }

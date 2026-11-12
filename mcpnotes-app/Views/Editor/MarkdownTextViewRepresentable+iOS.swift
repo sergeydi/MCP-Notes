@@ -696,7 +696,7 @@ private final class MarkdownTextView: UITextView, UIGestureRecognizerDelegate {
             return
         }
 
-        let body = String(line.dropFirst(prefixLen)).trimmingCharacters(in: .newlines)
+        let body = String(line.dropFirst(prefixLen)).trimmingCharacters(in: .newlines).trimmingCharacters(in: CharacterSet(charactersIn: "~"))
         if body.isEmpty {
             replaceText(in: NSRange(location: lineRange.location, length: prefixLen), with: "")
         } else {

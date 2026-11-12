@@ -774,7 +774,7 @@ private final class MarkdownTextView: NSTextView {
             return
         }
 
-        let body = String(line.dropFirst(prefixLen)).trimmingCharacters(in: .newlines)
+        let body = String(line.dropFirst(prefixLen)).trimmingCharacters(in: .newlines).trimmingCharacters(in: CharacterSet(charactersIn: "~"))
         if body.isEmpty {
             let deleteRange = NSRange(location: lineRange.location, length: prefixLen)
             if shouldChangeText(in: deleteRange, replacementString: "") {
