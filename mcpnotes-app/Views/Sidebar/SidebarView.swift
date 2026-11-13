@@ -62,6 +62,9 @@ struct SidebarView: View {
 #if os(macOS)
                 .environment(\.controlActiveState, .active)
 #endif
+                .onChange(of: mode) {
+                    searchText = ""
+                }
                 .onChange(of: searchText) {
                     proxy.scrollTo("search-top", anchor: .top)
                 }
