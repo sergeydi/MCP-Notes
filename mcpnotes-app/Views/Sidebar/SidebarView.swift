@@ -7,10 +7,12 @@ struct SidebarView: View {
 #endif
     @AppStorage("ragEnabled") private var ragEnabled = false
 
+#if os(macOS)
     /// macOS has a single window-wide toolbar, so the sidebar's toolbar items migrate over the
     /// detail column when the sidebar is collapsed (iOS/iPadOS drop them with the column's own
     /// navigation bar). The macOS toolbar uses this to hide them instead, matching iPad.
     var isSidebarVisible: Bool = true
+#endif
 
     @State private var mode: SidebarMode = .all
     @State private var searchText: String = ""
