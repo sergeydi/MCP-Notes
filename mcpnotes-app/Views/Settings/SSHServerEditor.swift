@@ -69,6 +69,10 @@ struct SSHServerEditor: View {
                 }
 
                 Section {
+                    Picker("Direction", selection: $server.syncDirection) {
+                        ForEach(SSHServer.SyncDirection.allCases) { Text($0.label).tag($0) }
+                    }
+
                     Picker("Sync", selection: $server.syncScope) {
                         ForEach(SSHServer.SyncScope.allCases) { Text($0.label).tag($0) }
                     }

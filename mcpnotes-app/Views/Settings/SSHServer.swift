@@ -29,6 +29,22 @@ struct SSHServer: Identifiable, Codable, Hashable {
         }
     }
 
+    enum SyncDirection: String, Codable, CaseIterable, Identifiable {
+        case twoWay
+        case upload
+        case download
+
+        var id: Self { self }
+
+        var label: String {
+            switch self {
+            case .twoWay: String(localized: "Two-way")
+            case .upload: String(localized: "Upload only")
+            case .download: String(localized: "Download only")
+            }
+        }
+    }
+
     var id = UUID()
     var name = ""
     var host = ""
@@ -40,6 +56,7 @@ struct SSHServer: Identifiable, Codable, Hashable {
     var keyBookmark: Data?
     var keyFileName: String?
     var syncScope = SyncScope.all
+    var syncDirection = SyncDirection.twoWay
     /// With `.tags` scope, only notes carrying at least one of these tags are synced.
     var tags: [String] = []
 
@@ -58,6 +75,7 @@ struct SSHServer: Identifiable, Codable, Hashable {
         keyBookmark = try c.decodeIfPresent(Data.self, forKey: .keyBookmark)
         keyFileName = try c.decodeIfPresent(String.self, forKey: .keyFileName)
         syncScope = try c.decodeIfPresent(SyncScope.self, forKey: .syncScope) ?? .all
+        syncDirection = try c.decodeIfPresent(SyncDirection.self, forKey: .syncDirection) ?? .twoWay
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
 
