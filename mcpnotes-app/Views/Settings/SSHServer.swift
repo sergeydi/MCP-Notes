@@ -1,0 +1,67 @@
+import Foundation
+
+struct SSHServer: Identifiable, Codable, Hashable {
+    enum AuthMethod: String, Codable, CaseIterable, Identifiable {
+        case password
+        case privateKey
+
+        var id: Self { self }
+
+        var label: String {
+            switch self {
+            case .password: String(localized: "Password")
+            case .privateKey: String(localized: "Private Key")
+            }
+        }
+    }
+
+    enum SyncScope: String, Codable, CaseIterable, Identifiable {
+        case all
+        case tags
+
+        var id: Self { self }
+
+        var label: String {
+            switch self {
+            case .all: String(localized: "All Notes")
+            case .tags: String(localized: "By Tags")
+            }
+        }
+    }
+
+    var id = UUID()
+    var name = ""
+    var host = ""
+    var port = 22
+    var user = ""
+    var isEnabled = true
+    var authMethod = AuthMethod.password
+    /// Security-scoped bookmark to the private key file (only for `.privateKey`).
+    var keyBookmark: Data?
+    var keyFileName: String?
+    var syncScope = SyncScope.all
+    /// With `.tags` scope, only notes carrying at least one of these tags are synced.
+    var tags: [String] = []
+
+    init() {}
+
+    // Tolerates data saved before authentication fields existed.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        host = try c.decodeIfPresent(String.self, forKey: .host) ?? ""
+        port = try c.decodeIfPresent(Int.self, forKey: .port) ?? 22
+        user = try c.decodeIfPresent(String.self, forKey: .user) ?? ""
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        authMethod = try c.decodeIfPresent(AuthMethod.self, forKey: .authMethod) ?? .password
+        keyBookmark = try c.decodeIfPresent(Data.self, forKey: .keyBookmark)
+        keyFileName = try c.decodeIfPresent(String.self, forKey: .keyFileName)
+        syncScope = try c.decodeIfPresent(SyncScope.self, forKey: .syncScope) ?? .all
+        tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+    }
+
+    var displayName: String { name.isEmpty ? host : name }
+    var address: String { "\(user.isEmpty ? "" : user + "@")\(host):\(port)" }
+    var isValid: Bool { !host.trimmingCharacters(in: .whitespaces).isEmpty }
+}

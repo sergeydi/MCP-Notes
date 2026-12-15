@@ -117,6 +117,10 @@
 				Views/Settings/ImportSettingsView.swift = (macos, );
 				Views/Settings/MCPSettingsView.swift = (macos, );
 				Views/Settings/RAGSettingsView.swift = (macos, );
+				Views/Settings/SSHConnectionTester.swift = (macos, );
+				Views/Settings/SSHCredentialStore.swift = (macos, );
+				Views/Settings/SSHServer.swift = (macos, );
+				Views/Settings/SSHServerEditor.swift = (macos, );
 				Views/Settings/SSHSyncSettingsView.swift = (macos, );
 				Views/Settings/SettingsView.swift = (macos, );
 				Views/Settings/StorageSettingsView.swift = (macos, );
