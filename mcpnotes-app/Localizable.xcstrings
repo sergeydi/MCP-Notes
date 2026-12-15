@@ -5439,6 +5439,35 @@
           }
         }
       }
+    },
+    "Remote Directory" : {
+      "comment" : "SSH server editor field: directory on the server to sync with",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote Directory"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалённый каталог"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Віддалений каталог"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Remote-Verzeichnis"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

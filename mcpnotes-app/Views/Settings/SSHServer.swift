@@ -57,6 +57,8 @@ struct SSHServer: Identifiable, Codable, Hashable {
     var keyFileName: String?
     var syncScope = SyncScope.all
     var syncDirection = SyncDirection.twoWay
+    /// Empty means the default, `defaultRemotePath`.
+    var remotePath = ""
     /// With `.tags` scope, only notes carrying at least one of these tags are synced.
     var tags: [String] = []
 
@@ -75,10 +77,16 @@ struct SSHServer: Identifiable, Codable, Hashable {
         keyBookmark = try c.decodeIfPresent(Data.self, forKey: .keyBookmark)
         keyFileName = try c.decodeIfPresent(String.self, forKey: .keyFileName)
         syncScope = try c.decodeIfPresent(SyncScope.self, forKey: .syncScope) ?? .all
+        remotePath = try c.decodeIfPresent(String.self, forKey: .remotePath) ?? ""
         syncDirection = try c.decodeIfPresent(SyncDirection.self, forKey: .syncDirection) ?? .twoWay
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
 
+    var defaultRemotePath: String { user.isEmpty ? "/home" : "/home/\(user)" }
+    var effectiveRemotePath: String {
+        let trimmed = remotePath.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? defaultRemotePath : trimmed
+    }
     var displayName: String { name.isEmpty ? host : name }
     var address: String { "\(user.isEmpty ? "" : user + "@")\(host):\(port)" }
     var isValid: Bool { !host.trimmingCharacters(in: .whitespaces).isEmpty }

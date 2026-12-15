@@ -73,6 +73,8 @@ struct SSHServerEditor: View {
                         ForEach(SSHServer.SyncDirection.allCases) { Text($0.label).tag($0) }
                     }
 
+                    TextField("Remote Directory", text: $server.remotePath, prompt: Text(server.defaultRemotePath))
+
                     Picker("Sync", selection: $server.syncScope) {
                         ForEach(SSHServer.SyncScope.allCases) { Text($0.label).tag($0) }
                     }
