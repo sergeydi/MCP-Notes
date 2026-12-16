@@ -82,7 +82,7 @@ struct SSHServer: Identifiable, Codable, Hashable {
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
 
-    var defaultRemotePath: String { user.isEmpty ? "/home" : "/home/\(user)" }
+    var defaultRemotePath: String { user.isEmpty ? "/home/mcp-notes" : "/home/\(user)/mcp-notes" }
     var effectiveRemotePath: String {
         let trimmed = remotePath.trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? defaultRemotePath : trimmed
