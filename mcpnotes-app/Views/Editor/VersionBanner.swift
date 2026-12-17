@@ -29,6 +29,7 @@ struct VersionPreview {
 /// Bar above the editor while a stored version is displayed.
 struct VersionBanner: View {
     let version: NoteVersion
+    var isLoading = false
     let onClose: () -> Void
     let onRestore: () -> Void
 
@@ -39,14 +40,11 @@ struct VersionBanner: View {
                 .font(.callout.weight(.semibold))
                 .lineLimit(1)
             Spacer(minLength: 8)
-            #if os(iOS)
-            Button("Restore", systemImage: "arrow.uturn.backward", action: onRestore)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderedProminent)
-            #else
-            Button("Restore", action: onRestore)
-                .buttonStyle(.borderedProminent)
-            #endif
+            // The button stays in the layout while loading so the bar keeps its height.
+            restoreButton
+                .opacity(isLoading ? 0 : 1)
+                .disabled(isLoading)
+                .overlay { if isLoading { ProgressView().controlSize(.small) } }
             Spacer().frame(width: 8)
             Button("Close", systemImage: "xmark", action: onClose)
                 .labelStyle(.iconOnly)
@@ -57,5 +55,17 @@ struct VersionBanner: View {
         .padding(.vertical, 8)
         .background(Color.accentColor.opacity(0.12))
         .overlay(alignment: .bottom) { Divider() }
+    }
+
+    @ViewBuilder
+    private var restoreButton: some View {
+        #if os(iOS)
+        Button("Restore", systemImage: "arrow.uturn.backward", action: onRestore)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderedProminent)
+        #else
+        Button("Restore", action: onRestore)
+            .buttonStyle(.borderedProminent)
+        #endif
     }
 }

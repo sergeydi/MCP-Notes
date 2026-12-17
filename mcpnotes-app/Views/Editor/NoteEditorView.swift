@@ -11,6 +11,8 @@ struct NoteEditorView: View {
     @State private var versions: [NoteVersion] = []
     @State private var isVersioningEnabled = true
     @State private var preview: VersionPreview?
+    @State private var loadingVersion: NoteVersion?
+    @State private var versionLoadTask: Task<Void, Never>?
     @State private var showRestoreConfirmation = false
     @State private var versionError: String?
     @State private var draftFilename: String = ""
@@ -29,10 +31,11 @@ struct NoteEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let preview {
+            if let shown = loadingVersion ?? preview?.version {
                 VersionBanner(
-                    version: preview.version,
-                    onClose: { self.preview = nil },
+                    version: shown,
+                    isLoading: loadingVersion != nil,
+                    onClose: closeVersion,
                     onRestore: { showRestoreConfirmation = true }
                 )
             }
@@ -161,15 +164,28 @@ struct NoteEditorView: View {
     private func showVersion(_ version: NoteVersion) {
         // Write pending edits first, so a restore versions them instead of losing them.
         viewModel.flushAutosave()
-        Task {
+        versionLoadTask?.cancel()
+        loadingVersion = version
+        versionLoadTask = Task {
             do {
                 let text = try await VersionStore.shared.content(of: version)
+                try Task.checkCancellation()
                 let parsed = FrontmatterParser.parse(text)
                 preview = VersionPreview(version: version, body: parsed?.body ?? text, tags: parsed?.tags ?? [])
+                loadingVersion = nil
+            } catch is CancellationError {
+                // Closed or replaced by another choice: that path resets the loading state.
             } catch {
+                loadingVersion = nil
                 versionError = error.localizedDescription
             }
         }
+    }
+
+    private func closeVersion() {
+        versionLoadTask?.cancel()
+        loadingVersion = nil
+        preview = nil
     }
 
     private func restorePreviewedVersion() {
