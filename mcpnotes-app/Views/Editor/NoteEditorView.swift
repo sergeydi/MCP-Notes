@@ -258,6 +258,18 @@ struct NoteEditorView: View {
         }
 
         ToolbarItemGroup(placement: .primaryAction) {
+            Button {
+                store.toggleBookmark(for: noteMetadata.id)
+            } label: {
+                Label(
+                    noteMetadata.isBookmarked ? "Remove Bookmark" : "Add Bookmark",
+                    systemImage: noteMetadata.isBookmarked ? "bookmark.fill" : "bookmark"
+                )
+                .foregroundStyle(noteMetadata.isBookmarked ? Color.accentColor : Color.primary)
+            }
+            .accessibilityLabel(noteMetadata.isBookmarked ? "Remove bookmark" : "Add bookmark")
+            .help(noteMetadata.isBookmarked ? "Remove bookmark" : "Add bookmark")
+
             Menu {
                 if versions.isEmpty {
                     Text("No Versions")
@@ -292,18 +304,6 @@ struct NoteEditorView: View {
             } message: {
                 Text("This note will be permanently deleted.")
             }
-
-            Button {
-                store.toggleBookmark(for: noteMetadata.id)
-            } label: {
-                Label(
-                    noteMetadata.isBookmarked ? "Remove Bookmark" : "Add Bookmark",
-                    systemImage: noteMetadata.isBookmarked ? "bookmark.fill" : "bookmark"
-                )
-                .foregroundStyle(noteMetadata.isBookmarked ? Color.accentColor : Color.primary)
-            }
-            .accessibilityLabel(noteMetadata.isBookmarked ? "Remove bookmark" : "Add bookmark")
-            .help(noteMetadata.isBookmarked ? "Remove bookmark" : "Add bookmark")
 
             ShareLink(item: preview?.body ?? viewModel.body) {
                 Label("Share", systemImage: "square.and.arrow.up")

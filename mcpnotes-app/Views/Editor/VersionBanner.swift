@@ -35,18 +35,23 @@ struct VersionBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "clock.arrow.circlepath")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Viewing version from \(version.title)")
-                    .font(.callout.weight(.semibold))
-                Text(version.source.label)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
+            Text(version.title)
+                .font(.callout.weight(.semibold))
+                .lineLimit(1)
             Spacer(minLength: 8)
-            Button("Close", action: onClose)
+            #if os(iOS)
+            Button("Restore", systemImage: "arrow.uturn.backward", action: onRestore)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderedProminent)
+            #else
             Button("Restore", action: onRestore)
                 .buttonStyle(.borderedProminent)
+            #endif
+            Spacer().frame(width: 8)
+            Button("Close", systemImage: "xmark", action: onClose)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help("Close")
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
