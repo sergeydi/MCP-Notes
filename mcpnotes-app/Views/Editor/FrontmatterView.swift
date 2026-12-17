@@ -13,6 +13,7 @@ struct FrontmatterView: View {
     let allTags: [String]
     var onTagsChanged: () -> Void
     var onApplyRename: () -> Void
+    var isReadOnly = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -30,6 +31,7 @@ struct FrontmatterView: View {
 
             TagsEditorView(tags: $tags, allTags: allTags, onChange: onTagsChanged)
         }
+        .disabled(isReadOnly)
         .font(.callout)
         .padding()
         .background(.background)

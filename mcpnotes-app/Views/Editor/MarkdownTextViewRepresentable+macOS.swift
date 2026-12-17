@@ -7,6 +7,7 @@ struct MarkdownTextViewRepresentable: NSViewRepresentable {
     var notesDirectoryURL: URL?
     var formatProxy: TextFormatProxy?
     var header: FrontmatterView
+    var isReadOnly = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text, onTextChanged: onTextChanged)
@@ -164,6 +165,11 @@ struct MarkdownTextViewRepresentable: NSViewRepresentable {
         if let mtv = context.coordinator.textView as? MarkdownTextView {
             mtv.onWikilinkTapped = onWikilinkTapped
             mtv.notesDirectoryURL = notesDirectoryURL
+        }
+        if let textView = context.coordinator.textView, textView.isEditable == isReadOnly {
+            textView.isEditable = !isReadOnly
+            // Edits made before/after a read-only stretch no longer match the displayed text.
+            textView.undoManager?.removeAllActions()
         }
         guard let textView = context.coordinator.textView,
               text != textView.string else { return }

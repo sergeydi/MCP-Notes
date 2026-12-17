@@ -8,16 +8,70 @@ struct NoteEditorView: View {
     @State private var showDeleteConfirmation = false
     @State private var formatProxy = TextFormatProxy()
     @State private var showWikilinkPicker = false
-    @State private var showVersions = false
+    @State private var versions: [NoteVersion] = []
+    @State private var isVersioningEnabled = true
+    @State private var preview: VersionPreview?
+    @State private var showRestoreConfirmation = false
+    @State private var versionError: String?
     @State private var draftFilename: String = ""
     @State private var isEditingFilename = false
     @State private var isRenamingInProgress = false
     @State private var wikilinkRenameCount: Int? = nil
     @State private var renameMessageTask: Task<Void, Never>? = nil
 
+    private var bodyBinding: Binding<String> {
+        preview.map { .constant($0.body) } ?? $viewModel.body
+    }
+
+    private var tagsBinding: Binding<[String]> {
+        preview.map { .constant($0.tags) } ?? $viewModel.tags
+    }
+
     var body: some View {
+        VStack(spacing: 0) {
+            if let preview {
+                VersionBanner(
+                    version: preview.version,
+                    onClose: { self.preview = nil },
+                    onRestore: { showRestoreConfirmation = true }
+                )
+            }
+            editor
+        }
+        .toolbar { editorToolbar }
+        .confirmationDialog("Restore this version?", isPresented: $showRestoreConfirmation) {
+            Button("Restore") { restorePreviewedVersion() }
+        } message: {
+            if isVersioningEnabled {
+                Text("The current text will be saved as a new version.")
+            } else {
+                Text("Versioning is off: the current text will be lost.")
+            }
+        }
+        .alert(
+            "Version Unavailable",
+            isPresented: Binding(get: { versionError != nil }, set: { if !$0 { versionError = nil } })
+        ) {
+            Button("OK") {}
+        } message: {
+            Text(versionError ?? "")
+        }
+        // A save may have added a version (queued before the note was written), so the menu
+        // is refreshed whenever the note changes on disk.
+        .task(id: noteMetadata.id) { await reloadVersions() }
+        .task(id: noteMetadata.modifiedAt) { await reloadVersions() }
+        .task(id: noteMetadata.id) { await loadNote() }
+        .onChange(of: noteMetadata) { oldValue, newValue in
+            noteMetadataChanged(from: oldValue, to: newValue)
+        }
+        .onDisappear {
+            viewModel.flushAutosave()
+        }
+    }
+
+    private var editor: some View {
         MarkdownEditorView(
-            text: $viewModel.body,
+            text: bodyBinding,
             onTextChanged: viewModel.scheduleAutosave,
             onWikilinkTapped: { name in
                 if let target = store.notes.first(where: { $0.filename == name }) {
@@ -33,7 +87,7 @@ struct NoteEditorView: View {
                 isRenamingInProgress: isRenamingInProgress,
                 wikilinkRenameCount: wikilinkRenameCount,
                 otherFilenames: store.notes.filter { $0.id != noteMetadata.id }.map(\.filename),
-                tags: $viewModel.tags,
+                tags: tagsBinding,
                 allTags: store.allTags,
                 onTagsChanged: viewModel.scheduleAutosave,
                 onApplyRename: {
@@ -54,57 +108,87 @@ struct NoteEditorView: View {
                             isEditingFilename = false
                         }
                     }
-                }
-            )
+                },
+                isReadOnly: preview != nil
+            ),
+            isReadOnly: preview != nil
         )
-        .toolbar { editorToolbar }
-        .sheet(isPresented: $showVersions) {
-            VersionHistoryView(noteID: noteMetadata.id) { restored in
-                viewModel.load(note: restored)
-            }
+    }
+
+    private func loadNote() async {
+        let noteID = noteMetadata.id
+        guard let full = try? await store.loadFullNote(noteMetadata) else { return }
+        viewModel.load(note: full)
+        draftFilename = full.filename
+        // Looks up the note fresh from the store by id at save time (rather than closing
+        // over `noteMetadata`/`full`) so a rename that lands between now and the next
+        // autosave is reflected in the fileURL/filename we save to.
+        viewModel.onSave = { [weak store] body, tags in
+            guard let store, let current = store.notes.first(where: { $0.id == noteID }) else { return }
+            let updated = Note(
+                id: current.id,
+                filename: current.filename,
+                tags: tags,
+                body: body,
+                fileURL: current.fileURL,
+                isBookmarked: current.isBookmarked,
+                modifiedAt: current.modifiedAt,
+                createdAt: current.createdAt
+            )
+            store.updateNote(updated)
         }
-        .task(id: noteMetadata.id) {
-            let noteID = noteMetadata.id
-            guard let full = try? await store.loadFullNote(noteMetadata) else { return }
+    }
+
+    private func noteMetadataChanged(from oldValue: NoteMetadata, to newValue: NoteMetadata) {
+        // View identity is `.id(note.id)` upstream, so a different note always gets a
+        // fresh NoteEditorView instance — this only ever fires for the same note changed
+        // externally (e.g. iCloud sync from another device, or the MCP server writing to
+        // it). Only pull in fresh content if the user has no unsaved local edits —
+        // otherwise we'd clobber what they're currently typing.
+        guard !viewModel.isDirty else { return }
+        guard newValue.modifiedAt != oldValue.modifiedAt || newValue.filename != oldValue.filename else { return }
+        Task {
+            guard let full = try? await store.loadFullNote(newValue) else { return }
             viewModel.load(note: full)
-            draftFilename = full.filename
-            // Looks up the note fresh from the store by id at save time (rather than closing
-            // over `noteMetadata`/`full`) so a rename that lands between now and the next
-            // autosave is reflected in the fileURL/filename we save to.
-            viewModel.onSave = { [weak store] body, tags in
-                guard let store, let current = store.notes.first(where: { $0.id == noteID }) else { return }
-                let updated = Note(
-                    id: current.id,
-                    filename: current.filename,
-                    tags: tags,
-                    body: body,
-                    fileURL: current.fileURL,
-                    isBookmarked: current.isBookmarked,
-                    modifiedAt: current.modifiedAt,
-                    createdAt: current.createdAt
-                )
-                store.updateNote(updated)
+        }
+        if !isEditingFilename {
+            draftFilename = newValue.filename
+        }
+    }
+
+    // MARK: - Versions
+
+    private func showVersion(_ version: NoteVersion) {
+        // Write pending edits first, so a restore versions them instead of losing them.
+        viewModel.flushAutosave()
+        Task {
+            do {
+                let text = try await VersionStore.shared.content(of: version)
+                let parsed = FrontmatterParser.parse(text)
+                preview = VersionPreview(version: version, body: parsed?.body ?? text, tags: parsed?.tags ?? [])
+            } catch {
+                versionError = error.localizedDescription
             }
         }
-        .onChange(of: noteMetadata) { oldValue, newValue in
-            // View identity is `.id(note.id)` upstream, so a different note always gets a
-            // fresh NoteEditorView instance — this only ever fires for the same note changed
-            // externally (e.g. iCloud sync from another device, or the MCP server writing to
-            // it). Only pull in fresh content if the user has no unsaved local edits —
-            // otherwise we'd clobber what they're currently typing.
-            guard !viewModel.isDirty else { return }
-            guard newValue.modifiedAt != oldValue.modifiedAt || newValue.filename != oldValue.filename else { return }
-            Task {
-                guard let full = try? await store.loadFullNote(newValue) else { return }
-                viewModel.load(note: full)
-            }
-            if !isEditingFilename {
-                draftFilename = newValue.filename
+    }
+
+    private func restorePreviewedVersion() {
+        guard let version = preview?.version else { return }
+        Task {
+            do {
+                viewModel.load(note: try await store.restore(version, noteID: noteMetadata.id))
+                preview = nil
+            } catch {
+                versionError = error.localizedDescription
             }
         }
-        .onDisappear {
-            viewModel.flushAutosave()
-        }
+    }
+
+    private func reloadVersions() async {
+        let noteID = noteMetadata.id
+        guard let history = try? await VersionStore.shared.perform({ ($0.versions(for: noteID), $0.config().enabled) })
+        else { return }
+        (versions, isVersioningEnabled) = history
     }
 
     // MARK: - Toolbar
@@ -170,14 +254,30 @@ struct NoteEditorView: View {
                     }
                 }
             }
+            .disabled(preview != nil)
         }
 
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Versions", systemImage: "clock.arrow.circlepath") {
-                // Write pending edits first, so a restore versions them instead of losing them.
-                viewModel.flushAutosave()
-                showVersions = true
+            Menu {
+                if versions.isEmpty {
+                    Text("No Versions")
+                }
+                ForEach(versions) { version in
+                    Button {
+                        showVersion(version)
+                    } label: {
+                        Label {
+                            Text(version.title)
+                        } icon: {
+                            if preview?.version == version { Image(systemName: "checkmark") }
+                        }
+                    }
+                }
+            } label: {
+                Label("Versions", systemImage: "clock.arrow.circlepath")
             }
+            .menuIndicator(.hidden)
+            .disabled(versions.isEmpty)
             .help("Version history")
 
             Button("Delete Note", systemImage: "trash", role: .destructive) {
@@ -205,7 +305,7 @@ struct NoteEditorView: View {
             .accessibilityLabel(noteMetadata.isBookmarked ? "Remove bookmark" : "Add bookmark")
             .help(noteMetadata.isBookmarked ? "Remove bookmark" : "Add bookmark")
 
-            ShareLink(item: viewModel.body) {
+            ShareLink(item: preview?.body ?? viewModel.body) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
             .help("Share note")

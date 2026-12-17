@@ -4199,28 +4199,6 @@
         }
       }
     },
-    "Versions appear after the note is edited." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Версии появятся после редактирования заметки."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Версії з’являться після редагування нотатки."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Versionen erscheinen, sobald die Notiz bearbeitet wird."
-          }
-        }
-      }
-    },
     "Close" : {
       "localizations" : {
         "ru" : {
@@ -4679,6 +4657,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neue Version nach einer Pause von"
+          }
+        }
+      }
+    },
+    "Viewing version from %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия от %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версія від %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version vom %@"
+          }
+        }
+      }
+    },
+    "Version Unavailable" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия недоступна"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версія недоступна"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version nicht verfügbar"
           }
         }
       }

@@ -11,6 +11,8 @@ struct MarkdownEditorView: View {
     var notesDirectoryURL: URL? = nil
     var formatProxy: TextFormatProxy? = nil
     var header: FrontmatterView
+    /// Shows `text` without allowing edits (used to display a stored version).
+    var isReadOnly = false
 
     var body: some View {
         MarkdownTextViewRepresentable(
@@ -19,7 +21,8 @@ struct MarkdownEditorView: View {
             onWikilinkTapped: onWikilinkTapped,
             notesDirectoryURL: notesDirectoryURL,
             formatProxy: formatProxy,
-            header: header
+            header: header,
+            isReadOnly: isReadOnly
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityLabel("Note content")
