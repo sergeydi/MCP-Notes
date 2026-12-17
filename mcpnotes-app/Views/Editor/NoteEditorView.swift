@@ -8,6 +8,7 @@ struct NoteEditorView: View {
     @State private var showDeleteConfirmation = false
     @State private var formatProxy = TextFormatProxy()
     @State private var showWikilinkPicker = false
+    @State private var showVersions = false
     @State private var draftFilename: String = ""
     @State private var isEditingFilename = false
     @State private var isRenamingInProgress = false
@@ -57,6 +58,11 @@ struct NoteEditorView: View {
             )
         )
         .toolbar { editorToolbar }
+        .sheet(isPresented: $showVersions) {
+            VersionHistoryView(noteID: noteMetadata.id) { restored in
+                viewModel.load(note: restored)
+            }
+        }
         .task(id: noteMetadata.id) {
             let noteID = noteMetadata.id
             guard let full = try? await store.loadFullNote(noteMetadata) else { return }
@@ -167,6 +173,13 @@ struct NoteEditorView: View {
         }
 
         ToolbarItemGroup(placement: .primaryAction) {
+            Button("Versions", systemImage: "clock.arrow.circlepath") {
+                // Write pending edits first, so a restore versions them instead of losing them.
+                viewModel.flushAutosave()
+                showVersions = true
+            }
+            .help("Version history")
+
             Button("Delete Note", systemImage: "trash", role: .destructive) {
                 showDeleteConfirmation = true
             }

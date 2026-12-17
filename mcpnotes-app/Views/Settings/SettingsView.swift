@@ -12,6 +12,9 @@ struct SettingsView: View {
             Tab("Storage", systemImage: "externaldrive.badge.icloud") {
                 StorageSettingsView()
             }
+            Tab("Versions", systemImage: "clock.arrow.circlepath") {
+                VersioningSettingsView()
+            }
             Tab("Import", systemImage: "square.and.arrow.down") {
                 ImportSettingsView()
             }

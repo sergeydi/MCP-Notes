@@ -165,6 +165,10 @@ struct FileService: FileServicing {
 
     func saveNote(_ note: Note) throws {
         let content = FrontmatterParser.serialize(uid: note.id, tags: note.tags, isBookmarked: note.isBookmarked, body: note.body)
+        // A failed snapshot must never block saving the note itself.
+        if let previous = try? String(contentsOf: note.fileURL, encoding: .utf8) {
+            Self.recordVersion(of: previous, replacedBy: content, noteID: note.id, at: note.fileURL)
+        }
         try content.write(to: note.fileURL, atomically: true, encoding: .utf8)
     }
 
@@ -194,7 +198,13 @@ struct FileService: FileServicing {
         let newContent = FrontmatterParser.serialize(
             uid: parsed.uid, tags: parsed.tags, isBookmarked: isBookmarked, body: parsed.body
         )
+        // A bookmark is not an edit: keep the modification date, which versioning uses to tell
+        // how long the text has been left alone.
+        let modified = try FileManager.default.attributesOfItem(atPath: fileURL.path)[.modificationDate]
         try newContent.write(to: fileURL, atomically: true, encoding: .utf8)
+        if let modified {
+            try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: fileURL.path)
+        }
     }
 
     func deleteNote(_ metadata: NoteMetadata) throws {
@@ -214,6 +224,19 @@ struct FileService: FileServicing {
     }
 
     // MARK: - Private
+
+    private static func recordVersion(of content: String, replacedBy newContent: String? = nil, noteID: UUID, at url: URL) {
+        // A fresh URL value: resource values cached on `url` could be stale.
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let lastModified = attributes?[.modificationDate] as? Date
+        let now = Date()
+        VersionStore.enqueue { versions in
+            try? versions.record(
+                content, replacedBy: newContent, noteID: noteID,
+                source: .app, lastModified: lastModified, now: now
+            )
+        }
+    }
 
     private static let customBookmarkKey = "customNotesDirectoryBookmark"
     private static var activeCustomURL: URL?

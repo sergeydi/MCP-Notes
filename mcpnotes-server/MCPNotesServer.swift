@@ -19,7 +19,7 @@ struct MCPNotesServer {
             capabilities: Server.Capabilities(tools: .init())
         )
 
-        let service = NotesService()
+        let service = NotesService(versions: VersionStore(root: NotesService.historyDirectoryURL))
         let searcher = RAGSearcher()
 
         await server.withMethodHandler(ListTools.self) { _ in

@@ -371,6 +371,34 @@ final class NoteStore {
         enqueueNotes(notes)
     }
 
+    // MARK: - Versions
+
+    /// Replaces the note's body and tags with those of `version`, first storing the current
+    /// content as a version so the restore itself can be undone.
+    func restore(_ version: NoteVersion, noteID: UUID, from versions: VersionStore = .shared) async throws -> Note {
+        let content = try await versions.content(of: version)
+        guard let old = FrontmatterParser.parse(content),
+              let metadata = notes.first(where: { $0.id == noteID })
+        else { throw CocoaError(.fileReadCorruptFile) }
+        var note = try await fileService.loadNote(at: metadata.fileURL)
+        let current = try String(contentsOf: metadata.fileURL, encoding: .utf8)
+        try await versions.perform { try $0.record(current, noteID: noteID, source: .restore) }
+        note.body = old.body
+        note.tags = old.tags
+        try fileService.saveNote(note)
+
+        if let index = notes.firstIndex(where: { $0.id == noteID }) {
+            var updated = NoteMetadata(note)
+            if let mtime = try? note.fileURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
+                updated.modifiedAt = mtime
+            }
+            notes[index] = updated
+            watchFiles([updated])
+            scheduleIndexing(for: updated)
+        }
+        return note
+    }
+
     // MARK: - Search
 
     func search(query: String, limit: Int = 10) async throws -> [UUID] {
@@ -580,8 +608,9 @@ final class NoteStore {
 
         let removedIDs = currentIDs.subtracting(freshIDs)
         let addedIDs = freshIDs.subtracting(currentIDs)
-        // mtime changes on every write (body, tags, or bookmark — see FrontmatterParser/
-        // FileService), so it's a correct proxy for "content changed" without reading the file.
+        // mtime changes on every body/tags write (a bookmark toggle deliberately keeps it, but
+        // `isBookmarked` is compared below), so it's a correct proxy for "content changed"
+        // without reading the file.
         let changedNotes = freshNotes.filter { fresh in
             guard let current = currentMap[fresh.id] else { return false }
             return current.modifiedAt != fresh.modifiedAt

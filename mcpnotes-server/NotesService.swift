@@ -9,9 +9,25 @@ import Foundation
 struct NotesService: Sendable {
 
     let directory: URL
+    /// `nil` disables version snapshots (tests pass their own store).
+    let versions: VersionStore?
 
-    init(directory: URL = Self.notesDirectoryURL) {
+    init(directory: URL = Self.notesDirectoryURL, versions: VersionStore? = nil) {
         self.directory = directory
+        self.versions = versions
+    }
+
+    /// The same `History` folder the app uses: next to `Documents` in its iCloud container,
+    /// else inside the sandboxed app's Application Support.
+    static var historyDirectoryURL: URL {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let container = home.appendingPathComponent("Library/Mobile Documents/iCloud~mcp-notes")
+        if FileManager.default.fileExists(atPath: container.path) {
+            return container.appendingPathComponent("History")
+        }
+        return home.appendingPathComponent(
+            "Library/Containers/mcp-notes/Data/Library/Application Support/MCP Notes/History"
+        )
     }
 
     static var notesDirectoryURL: URL {
@@ -74,6 +90,14 @@ struct NotesService: Sendable {
             throw NotesServiceError.notFound(uid)
         }
         let content = FrontmatterParser.serialize(uid: existing.id, tags: existing.tags, isBookmarked: existing.isBookmarked, body: body)
+        // Agents replace the whole body, so always keep what was there. A failure is logged but
+        // does not block the update.
+        do {
+            let previous = try String(contentsOf: existing.fileURL, encoding: .utf8)
+            try versions?.record(previous, replacedBy: content, noteID: uid, source: .mcp)
+        } catch {
+            fputs("[mcpnotes] version snapshot failed: \(error)\n", stderr)
+        }
         try content.write(to: existing.fileURL, atomically: true, encoding: .utf8)
     }
 

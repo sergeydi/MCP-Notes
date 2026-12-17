@@ -31,6 +31,7 @@ struct AppendToNoteIntent: AppIntent {
             note.body += note.body.hasSuffix("\n") ? "\n\(text)" : "\n\n\(text)"
         }
         try fileService.saveNote(note)
+        await VersionStore.flush()
 
         return .result(value: NoteEntity(note: note), dialog: "Added to \u{201C}\(note.filename)\u{201D}.")
     }
