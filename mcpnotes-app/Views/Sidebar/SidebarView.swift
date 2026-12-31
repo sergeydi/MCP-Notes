@@ -82,7 +82,7 @@ struct SidebarView: View {
                 }
             }
         .navigationTitle(mode.navigationTitle)
-#if os(iOS)
+#if !os(macOS)
         .searchable(text: $searchText, prompt: "Search")
 #else
         .searchable(text: $searchText, placement: .sidebar, prompt: "Search")
@@ -143,7 +143,7 @@ struct SidebarView: View {
     /// macOS renders the accent-colored selection natively (see `.controlActiveState` above);
     /// iOS's plain/inset List selection is a dull gray, so paint it ourselves there.
     private func isRowSelected(_ id: UUID) -> Bool {
-#if os(iOS)
+#if !os(macOS)
         id == store.selectedNoteID
 #else
         false
@@ -174,7 +174,7 @@ struct SidebarView: View {
             .listRowSeparator(edges.top, edges: .top)
             .listRowSeparator(edges.bottom, edges: .bottom)
             .listRowBackground(rowBackground(for: id))
-#if os(iOS)
+#if !os(macOS)
         let isBookmarked = store.notes.first { $0.id == id }?.isBookmarked ?? false
         return base.swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button {
@@ -319,7 +319,7 @@ struct SidebarView: View {
     }
 
     // MARK: - Toolbar
-#if os(iOS)
+#if !os(macOS)
     @ToolbarContentBuilder
     private var sidebarToolbar: some ToolbarContent {
         if store.isLoading {
@@ -329,6 +329,21 @@ struct SidebarView: View {
             }
         }
 
+#if os(visionOS)
+        // ControlGroup collapses into an empty circle on visionOS; a Menu whose label shows the
+        // current mode's icon keeps the active mode visible.
+        ToolbarItem {
+            Menu {
+                Picker("Mode", selection: $mode) {
+                    ForEach(SidebarMode.allCases, id: \.self) { m in
+                        Label(m.label, systemImage: m.symbolName).tag(m)
+                    }
+                }
+            } label: {
+                Label(mode.label, systemImage: mode.symbolName)
+            }
+        }
+#else
         ToolbarItem {
             ControlGroup {
                 ForEach(SidebarMode.allCases, id: \.self) { m in
@@ -342,10 +357,13 @@ struct SidebarView: View {
                 }
             }
         }
+#endif
 
         DefaultToolbarItem(kind: .search, placement: .bottomBar)
 
+#if !os(visionOS)
         ToolbarSpacer(placement: .bottomBar)
+#endif
 
         ToolbarItem(placement: .bottomBar) {
             Button("New Note", systemImage: "square.and.pencil") {

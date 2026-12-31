@@ -34,7 +34,9 @@ struct MarkdownTextViewRepresentable: UIViewRepresentable {
         // Lets a downward drag anywhere in the body follow the finger and dismiss the keyboard,
         // matching Notes.app/Messages — UITextView is itself the scroll view, so this is native
         // UIScrollView behavior, no custom gesture recognizer needed.
+#if !os(visionOS)
         textView.keyboardDismissMode = .interactive
+#endif
         // Left inset matches FrontmatterView's leading padding so body text (and its placeholder)
         // line up with the filename/tags header above it. Zero out the container's own
         // lineFragmentPadding (5pt by default) — otherwise it stacks on top of the inset and
@@ -493,7 +495,9 @@ private final class MarkdownTextView: UITextView, UIGestureRecognizerDelegate {
     /// silent pasteboard write — mirrors the transient confirmation macOS gets for free from
     /// the button's native highlight state.
     private func animateCopyFeedback(on button: UIButton) {
+#if !os(visionOS)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+#endif
 
         UIView.animate(withDuration: 0.1, animations: {
             button.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)

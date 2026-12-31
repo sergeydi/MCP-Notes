@@ -9,7 +9,7 @@ struct TagsEditorView: View {
     @FocusState private var isInputFocused: Bool
     @State private var highlightedIndex: Int? = nil
     @State private var textFieldHeight: CGFloat = 22
-    #if os(iOS)
+    #if !os(macOS)
     @State private var isSuggestionsPopoverPresented = false
     #endif
 
@@ -43,7 +43,7 @@ struct TagsEditorView: View {
                 .focused($isInputFocused)
                 .onChange(of: newTagText) {
                     highlightedIndex = nil
-                    #if os(iOS)
+                    #if !os(macOS)
                     isSuggestionsPopoverPresented = showSuggestions
                     #endif
                 }
@@ -99,7 +99,7 @@ struct TagsEditorView: View {
     }
 
     // Sized for a 44pt-minimum touch target on iOS; macOS keeps the tighter, mouse-oriented sizing.
-    #if os(iOS)
+    #if !os(macOS)
     private let rowMinHeight: CGFloat = 44
     private let rowHorizontalPadding: CGFloat = 14
     private let dropdownMinWidth: CGFloat = 220
@@ -167,7 +167,7 @@ struct TagsEditorView: View {
         addTag(suggestion)
         newTagText = ""
         highlightedIndex = nil
-        #if os(iOS)
+        #if !os(macOS)
         isSuggestionsPopoverPresented = false
         #endif
     }
