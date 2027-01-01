@@ -3,18 +3,14 @@ import SwiftUI
 /// Settings tab: the list of servers notes are synced with. Only stores the list for now —
 /// the sync itself is not implemented yet.
 struct SSHSyncSettingsView: View {
-    @AppStorage("sshSync.servers") private var stored = "[]"
+    @AppStorage(SSHServer.storageKey) private var stored = "[]"
     @State private var selection: SSHServer.ID?
     @State private var editing: SSHServer?
     @State private var pendingRemoval: SSHServer?
 
     private var servers: [SSHServer] {
-        get { (try? JSONDecoder().decode([SSHServer].self, from: Data(stored.utf8))) ?? [] }
-        nonmutating set {
-            if let data = try? JSONEncoder().encode(newValue), let json = String(data: data, encoding: .utf8) {
-                stored = json
-            }
-        }
+        get { SSHServer.decode(stored) }
+        nonmutating set { if let json = SSHServer.encode(newValue) { stored = json } }
     }
 
     var body: some View {
@@ -63,17 +59,19 @@ struct SSHSyncSettingsView: View {
             Text("“\(server.title)” will no longer be synced. Notes already on the server are not deleted.")
         }
         .sheet(item: $editing) { server in
-            SSHServerEditor(server: server) { saved in
-                var list = servers
-                if let i = list.firstIndex(where: { $0.id == saved.id }) {
-                    list[i] = saved
-                } else {
-                    list.append(saved)
-                }
-                servers = list
-                selection = saved.id
-            }
+            SSHServerEditorView(server: server, onSave: save)
         }
+    }
+
+    private func save(_ saved: SSHServer) {
+        var list = servers
+        if let index = list.firstIndex(where: { $0.id == saved.id }) {
+            list[index] = saved
+        } else {
+            list.append(saved)
+        }
+        servers = list
+        selection = saved.id
     }
 
     /// Icon with a full-size hit area — a borderless button otherwise reacts only on the glyph's strokes.
@@ -86,34 +84,6 @@ struct SSHSyncSettingsView: View {
     private func remove(_ id: SSHServer.ID) {
         servers = servers.filter { $0.id != id }
         if selection == id { selection = nil }
-    }
-}
-
-private struct SSHServerEditor: View {
-    @State var server: SSHServer
-    let onSave: (SSHServer) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Form {
-            TextField("Host", text: $server.host, prompt: Text("example.com"))
-            TextField("Port", value: $server.port, format: .number.grouping(.never))
-            TextField("User", text: $server.user)
-            TextField("Remote folder", text: $server.remotePath, prompt: Text("~/notes"))
-        }
-        .formStyle(.grouped)
-        .frame(width: 360)
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Save") { onSave(server); dismiss() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(server.host.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            .padding([.horizontal, .bottom])
-        }
     }
 }
 
