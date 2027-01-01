@@ -18,6 +18,9 @@ struct SettingsView: View {
             Tab("Import", systemImage: "square.and.arrow.down") {
                 ImportSettingsView()
             }
+            Tab("SSH Sync", systemImage: "arrow.triangle.2.circlepath") {
+                SSHSyncSettingsView()
+            }
         }
         .frame(width: 480, height: 360)
     }
