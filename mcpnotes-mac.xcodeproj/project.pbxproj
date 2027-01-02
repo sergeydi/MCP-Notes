@@ -20,6 +20,7 @@
 		E290E0042FA72B6C00C4C0FD /* MLTensorUtils in Frameworks */ = {isa = PBXBuildFile; productRef = E290E0082FA72B6C00C4C0FD /* MLTensorUtils */; };
 		E290E0052FA72B6C00C4C0FD /* USearch in Frameworks */ = {isa = PBXBuildFile; productRef = E290E0092FA72B6C00C4C0FD /* USearch */; };
 		E290F0012FA72B6C00C4C0FD /* mcpnotes-server in Copy Server Executable */ = {isa = PBXBuildFile; fileRef = E290A0012FA72B6C00C4C0FD /* mcpnotes-server */; platformFilters = (macos, ); settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		E297F90730E8E83800392FC1 /* Citadel in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = E297F90630E8E83800392FC1 /* Citadel */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -109,6 +110,8 @@
 				NoteIndexer/NoteEmbedding.swift = (macos, );
 				NoteIndexer/NoteIndexer.swift = (macos, );
 				NoteIndexer/XPCNoteEmbedder.swift = (macos, );
+				Services/SSHConnectionTester.swift = (macos, );
+				Services/SSHKnownHosts.swift = (macos, );
 				"Views/Editor/FilenameEditorView+iOS.swift" = (ios, xros, );
 				"Views/Editor/FilenameEditorView+macOS.swift" = (macos, );
 				"Views/Editor/MarkdownTextViewRepresentable+iOS.swift" = (ios, xros, );
@@ -198,6 +201,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E297F90730E8E83800392FC1 /* Citadel in Frameworks */,
 				E29098AA2FA7341600C4C0FD /* MCP in Frameworks */,
 				AABB000000000004 /* Embeddings in Frameworks */,
 				AABB000000000005 /* MLTensorUtils in Frameworks */,
@@ -327,6 +331,7 @@
 				AABB000000000001 /* Embeddings */,
 				AABB000000000002 /* MLTensorUtils */,
 				AABB000000000003 /* USearch */,
+				E297F90630E8E83800392FC1 /* Citadel */,
 			);
 			productName = "mcpnotes-app";
 			productReference = E290987E2FA72B6C00C4C0FD /* MCP Notes.app */;
@@ -479,6 +484,7 @@
 				E29098A82FA7341600C4C0FD /* XCRemoteSwiftPackageReference "swift-sdk" */,
 				E29098AF2FA7345500C4C0FD /* XCRemoteSwiftPackageReference "swift-embeddings" */,
 				E29098F72FA9BC7C00C4C0FD /* XCRemoteSwiftPackageReference "USearch" */,
+				E297F90530E8E83800392FC1 /* XCRemoteSwiftPackageReference "Citadel" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E290987F2FA72B6C00C4C0FD /* Products */;
@@ -1159,6 +1165,14 @@
 				version = 2.15.0;
 			};
 		};
+		E297F90530E8E83800392FC1 /* XCRemoteSwiftPackageReference "Citadel" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/orlandos-nl/Citadel";
+			requirement = {
+				kind = exactVersion;
+				version = 0.12.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1216,6 +1230,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E29098F72FA9BC7C00C4C0FD /* XCRemoteSwiftPackageReference "USearch" */;
 			productName = USearch;
+		};
+		E297F90630E8E83800392FC1 /* Citadel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E297F90530E8E83800392FC1 /* XCRemoteSwiftPackageReference "Citadel" */;
+			productName = Citadel;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

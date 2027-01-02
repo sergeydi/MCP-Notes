@@ -19,7 +19,7 @@ struct SSHSyncSettingsView: View {
                 ForEach(servers) { server in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(server.title)
-                        Text(server.remotePath.isEmpty ? "Port \(server.port)" : "Port \(server.port) · \(server.remotePath)")
+                        Text(subtitle(for: server))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -63,6 +63,12 @@ struct SSHSyncSettingsView: View {
         }
     }
 
+    private func subtitle(for server: SSHServer) -> String {
+        var parts = ["Port \(server.port)", server.auth == .key ? "Key" : "Password"]
+        if !server.remotePath.isEmpty { parts.append(server.remotePath) }
+        return parts.joined(separator: " · ")
+    }
+
     private func save(_ saved: SSHServer) {
         var list = servers
         if let index = list.firstIndex(where: { $0.id == saved.id }) {
@@ -83,6 +89,7 @@ struct SSHSyncSettingsView: View {
 
     private func remove(_ id: SSHServer.ID) {
         servers = servers.filter { $0.id != id }
+        SSHCredentialStore.deleteAll(for: id)
         if selection == id { selection = nil }
     }
 }
