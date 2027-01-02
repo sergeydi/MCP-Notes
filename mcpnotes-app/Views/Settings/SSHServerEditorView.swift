@@ -22,7 +22,7 @@ struct SSHServerEditorView: View {
                 TextField("Host", text: $server.host, prompt: Text("example.com"))
                 TextField("Port", value: $server.port, format: .number.grouping(.never))
                 TextField("User", text: $server.user)
-                TextField("Remote folder", text: $server.remotePath, prompt: Text("~/notes"))
+                TextField("Remote folder", text: $server.remotePath, prompt: Text("~/mcp-notes"))
             }
             .formStyle(.grouped)
             .scrollDisabled(true)

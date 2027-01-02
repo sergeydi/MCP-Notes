@@ -6,7 +6,7 @@ struct SSHServer: Codable, Identifiable, Hashable {
     var host = ""
     var port = 22
     var user = ""
-    var remotePath = ""
+    var remotePath = "~/mcp-notes"
 
     var title: String { user.isEmpty ? host : "\(user)@\(host)" }
 
